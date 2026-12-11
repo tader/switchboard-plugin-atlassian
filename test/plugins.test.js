@@ -132,11 +132,15 @@ test('Bitbucket OAuth uses its consumer endpoints, Basic auth and refresh-token 
   ]);
 });
 
-test('Bitbucket scopes its API hosts and Cloud spec to the selected deployment', () => {
+test('Bitbucket scopes its API hosts and Cloud spec to the selected deployment', async () => {
   const cloud = connection('api-token');
   assert.equal(bitbucket.baseUrl(cloud), 'https://api.bitbucket.org/2.0');
   assert.deepEqual(bitbucket.allowedHosts(cloud), ['api.bitbucket.org']);
-  assert.equal(bitbucket.openapi(cloud), 'https://dac-static.atlassian.com/cloud/bitbucket/swagger.v3.json');
+  await fakeFetch(async requests => {
+    const doc = await bitbucket.openapi(cloud);
+    assert.equal(requests[0].url, 'https://dac-static.atlassian.com/cloud/bitbucket/swagger.v3.json');
+    assert.ok(doc.paths['/repositories/{workspace}'].get.parameters.some(p => p.name === 'pagelen'));
+  }, [{ body: { openapi: '3.0.0', paths: { '/repositories/{workspace}': { get: {} } } } }]);
   const dc = connection('pat', { site: 'https://internal.example:8443/bitbucket/' });
   assert.equal(bitbucket.baseUrl(dc), 'https://internal.example:8443/bitbucket');
   assert.deepEqual(bitbucket.allowedHosts(dc), ['internal.example:8443']);
@@ -181,4 +185,27 @@ test('Bitbucket rejects malformed server URLs before sending a token', async () 
       await assert.rejects(method(bitbucket, 'pat').connect({ config: { site, token: 'secret' } }), /server URL/);
     }, []);
   }
+});
+
+test('Jira Cloud discovery merges agile without changing Confluence or Data Center', async () => {
+  const [jira, confluence] = await load('atlassian');
+  await fakeFetch(async requests => {
+    const oauth = connection('oauth', { cloudId: 'site-id' });
+    const token = connection('api-token', { site: 'https://site.example' });
+    const doc = await jira.openapi(oauth);
+    assert.equal(requests[0].url, 'https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json');
+    assert.strictEqual(await jira.openapi(token), doc);
+    assert.deepEqual(doc.servers, [{ url: '/' }]);
+    for (const conn of [oauth, token]) {
+      // A root document server leaves core's per-connection prefix empty.
+      const base = jira.baseUrl(conn);
+      assert.equal(base + '/rest/agile/1.0/board', conn === oauth
+        ? 'https://api.atlassian.com/ex/jira/site-id/rest/agile/1.0/board'
+        : 'https://site.example/rest/agile/1.0/board');
+    }
+    assert.ok(doc.paths['/rest/api/3/issue'].get);
+    assert.ok(doc.paths['/rest/agile/1.0/board'].get);
+    assert.equal(jira.openapi(connection('pat')), undefined);
+    assert.equal(typeof confluence.openapi(token), 'string');
+  }, [{ body: { openapi: '3.0.0', servers: [{ url: 'https://api.atlassian.com' }], paths: { '/rest/api/3/issue': { get: {} } } } }]);
 });

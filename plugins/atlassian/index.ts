@@ -1,3 +1,4 @@
+import { specLoader, withJiraAgile } from './openapi.ts';
 import type { AuthMethod, Connection, Field, PluginContext, ServiceDefinition } from './api.ts';
 import type * as OAuth2 from './oauth2.d.ts';
 import type * as ApiKey from './api-key.d.ts';
@@ -50,6 +51,8 @@ export default function setup(ctx: PluginContext) {
   const oauth = ctx.require<typeof OAuth2>('oauth2');
   const apiKey = ctx.require<typeof ApiKey>('api-key');
   const configured = !!(ctx.settings.clientId && ctx.settings.clientSecret);
+
+  const jiraSpec = specLoader(PRODUCTS.jira.openapi, withJiraAgile);
 
   function service(product: Product): ServiceDefinition {
     const p = PRODUCTS[product];
@@ -115,7 +118,7 @@ export default function setup(ctx: PluginContext) {
       baseUrl: (conn: Connection) => (conn.methodId === 'oauth' ? `https://api.atlassian.com/ex/${product}/${conn.config.cloudId}` : siteUrl(conn.config.site)),
       allowedHosts: (conn: Connection) => (conn.methodId === 'oauth' ? ['api.atlassian.com'] : [new URL(siteUrl(conn.config.site)).host]),
       // The cloud API description does not fit Data Center.
-      openapi: (conn: Connection) => (conn.methodId === 'pat' ? undefined : p.openapi),
+      openapi: (conn: Connection) => (conn.methodId === 'pat' ? undefined : product === 'jira' ? jiraSpec() : p.openapi),
       authMethods: [
         signIn,
         apiKey.basicAuth({
