@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/tader/switchboard-plugin-atlassian/compare/bitbucket-v1.3.0...bitbucket-v1.4.0) (2026-12-11)
+
+
+### Features
+
+* discover Jira agile operations and Bitbucket paging parameters ([#9](https://github.com/tader/switchboard-plugin-atlassian/issues/9)) ([1918154](https://github.com/tader/switchboard-plugin-atlassian/commit/1918154dd6597aa33ee57f5dc73d12fbf60b10bc))
+
 ## [1.3.0](https://github.com/tader/switchboard-plugin-atlassian/compare/bitbucket-v1.2.0...bitbucket-v1.3.0) (2026-12-11)
 
 
