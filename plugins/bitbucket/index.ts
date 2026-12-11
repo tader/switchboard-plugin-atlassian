@@ -1,3 +1,4 @@
+import { specLoader, withBitbucketPaging } from './openapi.ts';
 import type { AccountInfo, Connection, PluginContext, PluginInstance } from './api.ts';
 import type * as OAuth2 from './oauth2.d.ts';
 import type * as ApiKey from './api-key.d.ts';
@@ -41,6 +42,7 @@ export default function setup(ctx: PluginContext): PluginInstance {
   const oauth = ctx.require<typeof OAuth2>('oauth2');
   const apiKey = ctx.require<typeof ApiKey>('api-key');
   const configured = !!(ctx.settings.clientId && ctx.settings.clientSecret);
+  const cloudSpec = specLoader(SPEC, withBitbucketPaging);
   const isServer = (conn: Connection) => conn.methodId === 'pat';
   return {
     services: [{
@@ -58,7 +60,7 @@ export default function setup(ctx: PluginContext): PluginInstance {
         authMethods: ['oauth', 'api-token'],
         fields: { type: { maxBytes: 32 } },
       }],
-      openapi: (conn: Connection) => isServer(conn) ? undefined : SPEC,
+      openapi: (conn: Connection) => isServer(conn) ? undefined : cloudSpec(),
       authMethods: [
         oauth.authorizationCode({
           id: 'oauth',

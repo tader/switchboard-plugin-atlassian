@@ -45,15 +45,18 @@ Behaviour observed in practice:
       {"type": "text", "text": "Second line"}]}]}
   ```
 
-- Sprints are not on the issue create screen. Create the issue, then move it with
-  raw `call`: `POST /rest/agile/1.0/sprint/{sprintId}/issue` with
-  `{"issues": ["KEY-1"]}`. The agile API (`/rest/agile/1.0/board`,
-  `/rest/agile/1.0/board/{boardId}/sprint`) is not in the Jira v3 specification,
-  so discovery does not find it.
+- Sprints are not on the issue create screen. Create the issue, then use
+  `agileMoveIssuesToSprint` with `sprintId` and body `{"issues": ["ISSUE-1"]}`.
+  Cloud discovery includes the `agile` tag: search for `board`, `sprint` or
+  `backlog` to list boards, list a board's sprints (optionally filtered by
+  `state`), get a sprint, get its issues, or move issues to a sprint or backlog.
+  List operations expose `startAt` and `maxResults`. Issue moves accept up to
+  50 issue IDs or keys per call.
 
 Jira Cloud connections have no plugin host restriction that distinguishes
 `/rest/api/3` from `/rest/agile/1.0`: both use the same connection base URL and
-allowed host. Raw calls still need the endpoint's required permissions and body.
+allowed host. Agile operations and raw calls still need the endpoint's required
+permissions and body.
 
 ## Confluence Cloud
 
