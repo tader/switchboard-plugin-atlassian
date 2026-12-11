@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/tader/switchboard-plugin-atlassian/compare/atlassian-v1.1.0...atlassian-v1.2.0) (2026-12-11)
+
+
+### Features
+
+* add agent API usage guide for Jira and Confluence ([#7](https://github.com/tader/switchboard-plugin-atlassian/issues/7)) ([cd2b4b1](https://github.com/tader/switchboard-plugin-atlassian/commit/cd2b4b19464625715561eee71ca07b7772a77ced))
+
 ## [1.1.0](https://github.com/tader/switchboard-plugin-atlassian/compare/atlassian-v1.0.0...atlassian-v1.1.0) (2026-10-14)
 
 
