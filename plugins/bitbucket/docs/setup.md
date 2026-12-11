@@ -17,6 +17,12 @@ An administrator creates a Bitbucket workspace OAuth consumer and registers `{{c
 
 Cloud requests use `https://api.bitbucket.org/2.0`. For example, request `/repositories/{workspace}/{repo_slug}/pullrequests` or `/repositories/{workspace}/{repo_slug}/pipelines/`. Follow the returned pagination links. Switchboard exposes the published Cloud API specification. API host permissions are restricted to `api.bitbucket.org`.
 
+Inspect `get_operation` for the pagination parameters exposed by discovery. If
+`call_operation` rejects a query parameter absent from that description, use raw
+`call` with the provider-documented query or a returned pagination link on
+`api.bitbucket.org`. The plugin passes a remote specification URL to Switchboard;
+it does not add pagination parameters locally.
+
 With activity previews enabled on a compatible Switchboard host, an audited, query-free `GET https://api.bitbucket.org/2.0/user` with Cloud OAuth or an API token can retain only the response's top-level resource `type` string, up to 32 UTF-8 bytes. Account details, other Bitbucket routes, Data Center personal access tokens, Jira and Confluence have no response preview. See the [Bitbucket Cloud user schema](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-users/#api-user-get).
 
 ## Data Center and Server

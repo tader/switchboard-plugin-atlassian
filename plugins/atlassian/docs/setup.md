@@ -7,6 +7,9 @@ services: [jira, confluence]
 
 Choose Jira or Confluence in **Connections → Add connection**.
 
+See [Calling Jira and Confluence APIs](api-usage.md) for discovery, current-account
+lookup and request routing.
+
 ## Cloud API token
 
 Choose **API token**, enter your Atlassian email address, API token and site. The site accepts `yourteam`, `yourteam.atlassian.net` or a full site URL. Create the token at [Atlassian account security](https://id.atlassian.com/manage-profile/security/api-tokens). This retained method calls your site directly; tokens requiring a scoped API gateway URL are not supported by this method. Authentication checks your current account before storing the connection.
