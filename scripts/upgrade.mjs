@@ -99,7 +99,7 @@ try {
         run(`INSERT OR IGNORE INTO credentials(id,user_id,name,service_id,method_id,format,kind,context_enc,config_enc,credentials_enc,created_at,updated_at)
           VALUES(?,'u',?,?,?,?,'static',?,?,?,1,1)`,shared,shared,service.id,auth.id,auth.reusable.format,encrypt(binding.context),encrypt(previous),encrypt(credential));
         run(`INSERT INTO connections(id,user_id,service_id,method_id,name,account_id,account_label,config_enc,credential_id,credential_binding_enc,created_at,updated_at)
-          VALUES(?,'u',?,?,?,?,?,?,?,?,1,1)`,key+'-shared',service.id,auth.id,key+'-shared',result.account.id,result.account.label,encrypt(previous),shared,encrypt(binding));
+          VALUES(?,'u',?,?,?,?,?,?,?,?,1,1)`,key+'-shared',service.id,auth.id,key+'-shared',result.account.id,result.account.label,encrypt(service.id==='jira'?previous:{...previous,...result.credentials,__credentialScopes:[]}),shared,encrypt(binding));
         rows.push({row:get(key+'-shared'),values,target});
       }
     }
@@ -139,6 +139,7 @@ try {
         const conn={id:row.id,serviceId:row.service_id,methodId:current.method_id,account:{id:current.account_id},credentials:decrypt(current.credentials_enc),config:decrypt(current.config_enc)};
         if(row.credential_id) {
           assert.equal(current.credential_id,row.credential_id);
+          assert.doesNotMatch(JSON.stringify(conn.config),/synthetic-password|synthetic-server-token/);
           assert.equal(current.credential_binding_enc,row.credential_binding_enc);
           const secret=one('SELECT credentials_enc FROM credentials WHERE id=?',row.credential_id);
           conn.credentials=live.authMethods.find(m=>m.id===current.method_id).reusable.importCredentials(decrypt(secret.credentials_enc));
