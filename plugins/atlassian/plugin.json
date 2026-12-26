@@ -3,21 +3,251 @@
   "name": "Atlassian",
   "version": "1.2.0",
   "description": "Jira and Confluence, in the cloud or on Data Center.",
-  "dependencies": [
-    "oauth2",
-    "api-key"
-  ],
   "icon": "jira.svg",
-  "settings": [
-    {
-      "key": "clientId",
-      "label": "OAuth client ID",
-      "description": "From an OAuth 2.0 (3LO) app at developer.atlassian.com/console. Enables \"Sign in with Atlassian\". Add the scopes users ask for to the app's permissions."
-    },
-    {
-      "key": "clientSecret",
-      "label": "Secret",
-      "type": "secret"
-    }
-  ]
+  "main": "isolated.ts",
+  "modules": [
+    "openapi.ts"
+  ],
+  "permissions": {
+    "version": 1,
+    "tenant": true,
+    "required": [
+      {
+        "type": "network.http",
+        "rules": [
+          {
+            "origin": "https://api.atlassian.com",
+            "path": "/ex/jira",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "jira",
+              "name": "Jira",
+              "id": "oauth",
+              "label": "Sign in with Atlassian",
+              "auth": "oauth",
+              "chooseSite": true,
+              "login": {
+                "authorizeUrl": "https://auth.atlassian.com/authorize",
+                "tokenUrl": "https://auth.atlassian.com/oauth/token",
+                "pkce": false,
+                "scopes": [
+                  "read:jira-work",
+                  "write:jira-work",
+                  "read:jira-user",
+                  "read:me",
+                  "offline_access"
+                ],
+                "audience": "api.atlassian.com",
+                "consent": true
+              },
+              "checks": [
+                {
+                  "path": "/oauth/token/accessible-resources"
+                },
+                {
+                  "path": "/me",
+                  "optional": true
+                }
+              ],
+              "reference": {
+                "url": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json",
+                "augment": true
+              }
+            }
+          },
+          {
+            "origin": "https://atlassian.net",
+            "path": "/",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "jira",
+              "name": "Jira",
+              "id": "api-token",
+              "label": "Cloud API token",
+              "description": "Use your Atlassian email and API token.",
+              "auth": "basic",
+              "site": "site",
+              "subdomain": true,
+              "checks": [
+                {
+                  "path": "/rest/api/3/myself"
+                }
+              ],
+              "reference": {
+                "url": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json",
+                "augment": true
+              }
+            }
+          },
+          {
+            "origin": "https://tenant.invalid",
+            "path": "/",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "jira",
+              "name": "Jira",
+              "id": "pat",
+              "label": "Data Center personal access token",
+              "auth": "bearer",
+              "site": "site",
+              "checks": [
+                {
+                  "path": "/rest/api/2/myself"
+                }
+              ]
+            }
+          },
+          {
+            "origin": "https://api.atlassian.com",
+            "path": "/ex/confluence",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "confluence",
+              "name": "Confluence",
+              "id": "oauth",
+              "label": "Sign in with Atlassian",
+              "auth": "oauth",
+              "chooseSite": true,
+              "login": {
+                "authorizeUrl": "https://auth.atlassian.com/authorize",
+                "tokenUrl": "https://auth.atlassian.com/oauth/token",
+                "pkce": false,
+                "scopes": [
+                  "read:page:confluence",
+                  "write:page:confluence",
+                  "read:space:confluence",
+                  "read:attachment:confluence",
+                  "read:comment:confluence",
+                  "write:comment:confluence",
+                  "search:confluence",
+                  "read:confluence-content.all",
+                  "read:me",
+                  "offline_access"
+                ],
+                "audience": "api.atlassian.com",
+                "consent": true
+              },
+              "checks": [
+                {
+                  "path": "/oauth/token/accessible-resources"
+                },
+                {
+                  "path": "/me",
+                  "optional": true
+                }
+              ],
+              "reference": {
+                "url": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json",
+                "base": "/wiki/api/v2"
+              }
+            }
+          },
+          {
+            "origin": "https://atlassian.net",
+            "path": "/",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "confluence",
+              "name": "Confluence",
+              "id": "api-token",
+              "label": "Cloud API token",
+              "description": "Use your Atlassian email and API token.",
+              "auth": "basic",
+              "site": "site",
+              "subdomain": true,
+              "checks": [
+                {
+                  "path": "/wiki/rest/api/user/current"
+                }
+              ],
+              "reference": {
+                "url": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json",
+                "base": "/wiki/api/v2"
+              }
+            }
+          },
+          {
+            "origin": "https://tenant.invalid",
+            "path": "/",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "confluence",
+              "name": "Confluence",
+              "id": "pat",
+              "label": "Data Center personal access token",
+              "auth": "bearer",
+              "site": "site",
+              "checks": [
+                {
+                  "path": "/rest/api/user/current"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "optional": [
+      {
+        "feature": "internet",
+        "reason": "Let users choose another public HTTPS server per connection.",
+        "grants": [
+          {
+            "type": "network.connect"
+          }
+        ]
+      },
+      {
+        "feature": "local",
+        "reason": "Connect to servers on a local network. HTTP sends credentials in plain text.",
+        "grants": [
+          {
+            "type": "network.local"
+          }
+        ]
+      }
+    ]
+  }
 }
