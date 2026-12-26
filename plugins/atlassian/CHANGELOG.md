@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0](https://github.com/tader/switchboard-plugin-atlassian/compare/atlassian-v1.2.0...atlassian-v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* isolate Jira, Confluence and Bitbucket with reviewed sign-in profiles ([#12](https://github.com/tader/switchboard-plugin-atlassian/issues/12))
+
+### Features
+
+* discover Jira agile operations and Bitbucket paging parameters ([#9](https://github.com/tader/switchboard-plugin-atlassian/issues/9)) ([1918154](https://github.com/tader/switchboard-plugin-atlassian/commit/1918154dd6597aa33ee57f5dc73d12fbf60b10bc))
+* isolate Jira, Confluence and Bitbucket with reviewed sign-in profiles ([#12](https://github.com/tader/switchboard-plugin-atlassian/issues/12)) ([56c2810](https://github.com/tader/switchboard-plugin-atlassian/commit/56c2810cce0bdc5546601b0ef45afc03109370a0))
+
 ## [1.2.0](https://github.com/tader/switchboard-plugin-atlassian/compare/atlassian-v1.1.0...atlassian-v1.2.0) (2026-12-11)
 
 
