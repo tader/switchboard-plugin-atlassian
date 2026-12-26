@@ -3,21 +3,143 @@
   "name": "Bitbucket",
   "version": "1.3.0",
   "description": "Repositories, pull requests and pipelines in Bitbucket Cloud, and repositories and pull requests on Data Center.",
-  "dependencies": [
-    "oauth2",
-    "api-key"
-  ],
   "icon": "icon.svg",
-  "settings": [
-    {
-      "key": "clientId",
-      "label": "OAuth consumer key",
-      "description": "From a Bitbucket Cloud workspace OAuth consumer. Configure its permissions and Switchboard callback URL in Bitbucket."
-    },
-    {
-      "key": "clientSecret",
-      "label": "OAuth consumer secret",
-      "type": "secret"
-    }
-  ]
+  "main": "isolated.ts",
+  "modules": [
+    "openapi.ts"
+  ],
+  "permissions": {
+    "version": 1,
+    "tenant": true,
+    "required": [
+      {
+        "type": "network.http",
+        "rules": [
+          {
+            "origin": "https://api.bitbucket.org",
+            "path": "/2.0",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "bitbucket",
+              "name": "Bitbucket",
+              "checks": [
+                {
+                  "path": "/2.0/user"
+                }
+              ],
+              "reference": {
+                "url": "https://dac-static.atlassian.com/cloud/bitbucket/swagger.v3.json",
+                "augment": true
+              },
+              "preview": {
+                "path": "/2.0/user",
+                "field": "type",
+                "limit": 32
+              },
+              "id": "oauth",
+              "label": "Sign in with Bitbucket",
+              "auth": "oauth",
+              "login": {
+                "authorizeUrl": "https://bitbucket.org/site/oauth2/authorize",
+                "tokenUrl": "https://bitbucket.org/site/oauth2/access_token",
+                "pkce": false,
+                "basic": true,
+                "scopes": []
+              }
+            }
+          },
+          {
+            "origin": "https://api.bitbucket.org",
+            "path": "/2.0",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "bitbucket",
+              "name": "Bitbucket",
+              "checks": [
+                {
+                  "path": "/2.0/user"
+                }
+              ],
+              "reference": {
+                "url": "https://dac-static.atlassian.com/cloud/bitbucket/swagger.v3.json",
+                "augment": true
+              },
+              "preview": {
+                "path": "/2.0/user",
+                "field": "type",
+                "limit": 32
+              },
+              "id": "api-token",
+              "label": "Cloud API token",
+              "auth": "basic",
+              "description": "Use your Atlassian email and a token with read:user:bitbucket."
+            }
+          },
+          {
+            "origin": "https://tenant.invalid",
+            "path": "/",
+            "methods": [
+              "GET",
+              "HEAD",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ],
+            "profile": {
+              "service": "bitbucket",
+              "name": "Bitbucket",
+              "id": "pat",
+              "label": "Data Center personal access token",
+              "auth": "bearer",
+              "site": "site",
+              "accountLabel": true,
+              "checks": [
+                {
+                  "path": "/rest/api/1.0/inbox/pull-requests",
+                  "query": {
+                    "limit": "1"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "optional": [
+      {
+        "feature": "internet",
+        "reason": "Let users choose another public HTTPS server per connection.",
+        "grants": [
+          {
+            "type": "network.connect"
+          }
+        ]
+      },
+      {
+        "feature": "local",
+        "reason": "Connect to servers on a local network. HTTP sends credentials in plain text.",
+        "grants": [
+          {
+            "type": "network.local"
+          }
+        ]
+      }
+    ]
+  }
 }

@@ -1,3 +1,4 @@
+import { registerProfiles } from './fixtures.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -14,7 +15,7 @@ const originalFetch = globalThis.fetch;
 const secret = 'synthetic-jira-api-token-fixture';
 const username = 'jira-fixture@example.invalid';
 const authorization = `Basic ${Buffer.from(`${username}:${secret}`).toString('base64')}`;
-const site = 'https://jira-search-fixture.example.invalid';
+const site = 'https://fixture.atlassian.net';
 const searchPath = '/rest/api/3/search/jql';
 const target = `${site}${searchPath}?maxResults=50&fields=summary&fields=labels&expand=names`;
 const summary = '  Synthetic issue\twith whitespace\npreserved  ';
@@ -74,7 +75,7 @@ try {
   assert.ok(Buffer.byteLength(responseBody) > output.OUTPUT_LIMIT);
   assert.ok(Buffer.byteLength(responseBody) < output.OUTPUT_INPUT_LIMIT);
   plugins = (await load('server/plugins/manager.ts')).plugins;
-  await plugins.start();
+  const bind = await registerProfiles(load, dataDir, plugins);
 
   const { createUser, createToken } = await load('server/users.ts');
   const { execute } = await load('server/proxy.ts');
@@ -87,9 +88,9 @@ try {
     connectionId,
     owner.id,
     'jira',
-    'api-token',
+    bind('jira','api-token',{ site }).id,
     connectionId,
-    encrypt({ site }),
+    encrypt(bind('jira','api-token',{ site }).values),
     encrypt({ username, password: secret }),
     now,
     now,
