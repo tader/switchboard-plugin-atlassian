@@ -113,6 +113,16 @@ try {
       const pin={id,repo,path,from,to,permissions:manifest.permissions,profile};
       for(const change of [{target:'https://example.invalid'},{digest:'0'.repeat(64)},{service:'another'}])
         await assert.rejects(inspectHost({...pin,profile:{...profile,...change}},row.id));
+      if(row.credential_id && Object.hasOwn(decrypt(row.config_enc),'__credentialScopes')){
+        const record=one('SELECT credentials_enc FROM credentials WHERE id=?',row.credential_id);
+        const changed=decrypt(record.credentials_enc);
+        changed[Object.hasOwn(changed,'secret')?'secret':'password']='different-synthetic-value';
+        db.db.exec('BEGIN IMMEDIATE');
+        try {
+          run('UPDATE credentials SET credentials_enc=? WHERE id=?',encrypt(changed),row.credential_id);
+          await assert.rejects(inspectHost(pin,row.id),/Incompatible migration/);
+        } finally {db.db.exec('ROLLBACK');}
+      }
       const review=await inspectHost(pin,row.id);
       assert.doesNotMatch(JSON.stringify(review),/synthetic-secret|synthetic-refresh|synthetic-password/);
       db.db.exec('BEGIN IMMEDIATE');
