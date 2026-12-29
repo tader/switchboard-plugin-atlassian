@@ -1,4 +1,4 @@
 {
-  "plugins/atlassian": "2.0.0",
-  "plugins/bitbucket": "2.0.0"
+  "plugins/atlassian": "3.0.0",
+  "plugins/bitbucket": "3.0.0"
 }
