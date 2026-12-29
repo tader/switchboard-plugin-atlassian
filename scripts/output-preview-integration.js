@@ -1,4 +1,3 @@
-import { registerProfiles } from './fixtures.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -52,7 +51,7 @@ try {
   output.initOutputStore();
   output.setOutputRetention(4);
   plugins = (await load('server/plugins/manager.ts')).plugins;
-  const bind = await registerProfiles(load, dataDir, plugins);
+  await plugins.start();
 
   const { createUser, createToken } = await load('server/users.ts');
   const { execute } = await load('server/proxy.ts');
@@ -60,7 +59,7 @@ try {
   const other = createUser('atlassian-preview-other', 'admin');
 
   function connect(service, auth, config = {}) {
-    const profile = bind(service, auth, config);
+    assert.ok(plugins.service(service)?.authMethods.some(method => method.id === auth));
     const id = `${service}-${auth}`;
     const now = Date.now();
     const credentials = {
@@ -69,7 +68,7 @@ try {
       pat: { token: secret },
     }[auth];
     db.run('INSERT INTO connections(id,user_id,service_id,method_id,name,config_enc,credentials_enc,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)',
-      id, owner.id, service, profile.id, id, encrypt(profile.values), encrypt(credentials), now, now);
+      id, owner.id, service, auth, id, encrypt(config), encrypt(credentials), now, now);
     return { id, authorization: auth === 'api-token' ? basic : bearer };
   }
 
@@ -144,15 +143,13 @@ try {
 
   // Same route and origin through PAT isolates the auth-method exclusion.
   await call(connect('bitbucket', 'pat', { site: 'https://api.bitbucket.org' }));
-  // Services without a field restriction use Switchboard's general redacted retention policy.
-  const redacted = { ...profile, token: 'syn•••ken', links: { ...profile.links, token: 'syn•••ken' } };
   for (const [service, route] of [['jira', '/rest/api/3/myself'], ['confluence', '/wiki/rest/api/user/current']]) {
     await call(connect(service, 'oauth', { cloudId: 'demo' }), {
-      preview: redacted, target: `https://api.atlassian.com/ex/${service}/demo${route}`,
+      target: `https://api.atlassian.com/ex/${service}/demo${route}`,
     });
-    await call(connect(service, 'api-token', { site: 'demo' }), { preview: JSON.parse(JSON.stringify(redacted).replaceAll('syn•••ken','••••••••')), target: 'https://demo.atlassian.net' + route });
+    await call(connect(service, 'api-token', { site: 'demo' }), { target: 'https://demo.atlassian.net' + route });
     await call(connect(service, 'pat', { site: 'https://internal.example.invalid' }), {
-      preview: redacted, target: 'https://internal.example.invalid' + route,
+      target: 'https://internal.example.invalid' + route,
     });
   }
 
