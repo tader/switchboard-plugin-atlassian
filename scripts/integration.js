@@ -16,8 +16,16 @@ try {
   process.env.SWITCHBOARD_BUILTIN_PLUGINS_DIR = path.join(temporary, 'builtins');
   process.env.SWITCHBOARD_WATCH_PLUGINS = 'false';
   await fs.mkdir(process.env.SWITCHBOARD_DATA_DIR, { recursive: true });
-  // An isolated installation must work without any provider-specific built-in.
-  await fs.mkdir(process.env.SWITCHBOARD_BUILTIN_PLUGINS_DIR, {recursive:true});
+  // Retain the old built-in to prove installed-plugin precedence and settings preservation.
+  for (const id of ['oauth2', 'api-key', 'atlassian']) {
+    let builtin = path.join(source, 'plugins', id);
+    if (id === 'atlassian') {
+      // Remain runnable after the migration patch removes the core copy.
+      try { await fs.access(builtin); }
+      catch { builtin = path.join(root, 'plugins', id); }
+    }
+    await fs.cp(builtin, path.join(process.env.SWITCHBOARD_BUILTIN_PLUGINS_DIR, id), { recursive: true });
+  }
   const tar = createRequire(path.join(source, 'package.json'))('tar');
   const extracted = path.join(temporary, 'archive', 'repo');
   await fs.mkdir(extracted, { recursive: true });
@@ -45,37 +53,33 @@ try {
   await manager.start();
   const github = await load('plugins/github.ts');
   const repository = { repo: 'tader/switchboard-plugin-atlassian', ref: 'HEAD' };
-  async function install(input) {
-    const plan = await github.previewInstall(input);
-    assert.equal(plan.requiresReview,true);
-    const approvals = plan.changes.map(({id})=>({id,tenants:[],features:[]}));
-    return (await github.applyPlan(plan.planId,{},approvals)).ids;
-  }
-  const ids = await install(repository);
+  const ids = await github.install(repository);
   assert.deepEqual(ids.sort(), ['atlassian', 'bitbucket']);
   for (const id of ids) {
     assert.equal(manager.get(id).status, 'active', manager.get(id).error);
     assert.equal(manager.get(id).source.path, `plugins/${id}`);
   }
-  const fields = manager.settingsForAdmin('atlassian').fields;
-  await manager.saveSettings('atlassian',{[fields[0].key]:'sample-client',[fields[1].key]:'synthetic-secret'});
-  assert.deepEqual(manager.settingsForAdmin('atlassian').secretsSet,[fields[1].key]);
+  assert.equal(manager.get('atlassian').overridesBuiltin, true);
+  assert.deepEqual(manager.settingsForAdmin('atlassian').values, { clientId: 'existing-client' });
+  assert.deepEqual(manager.settingsForAdmin('atlassian').secretsSet, ['clientSecret']);
   for (const service of ['jira', 'confluence', 'bitbucket']) assert.ok(manager.service(service));
   assert.deepEqual(db.all('SELECT * FROM connections ORDER BY id'), before);
+  // Simulate core removing the built-in plugin, then restarting with saved settings/credentials.
   await manager.stop();
+  await fs.rm(path.join(process.env.SWITCHBOARD_BUILTIN_PLUGINS_DIR, 'atlassian'), { recursive: true });
   await manager.start();
   assert.equal(manager.get('atlassian').status, 'active');
-
+  assert.equal(manager.get('atlassian').overridesBuiltin, false);
   assert.deepEqual(db.all('SELECT * FROM connections ORDER BY id'), before);
-  assert.equal(manager.service('jira').authMethods.find(m => m.name === 'Sign in with Atlassian').unavailable, undefined);
+  assert.equal(manager.service('jira').authMethods.find(m => m.id === 'oauth').unavailable, undefined);
   for (const id of ids) await github.uninstall(id);
   for (const id of ids) {
-    const one = await install({ ...repository, path: `plugins/${id}` });
+    const one = await github.install({ ...repository, path: `plugins/${id}` });
     assert.deepEqual(one, [id]);
     assert.equal(manager.get(id).status, 'active');
     await github.uninstall(id);
   }
-  console.log('Actual installer passed: both plugins, approved access, saved settings/connections, restart and individual folder installs.');
+  console.log('Actual installer passed: both plugins, built-in override, saved settings/connections, core removal/restart and individual folder installs.');
 } finally {
   await manager?.stop(); database?.close(); globalThis.fetch = originalFetch;
   await fs.rm(temporary, { recursive: true, force: true });

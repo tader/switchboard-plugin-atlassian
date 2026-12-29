@@ -7,7 +7,7 @@ Jira, Confluence and Bitbucket integrations for [Switchboard](https://github.com
 | `atlassian` | Jira and Confluence | Cloud OAuth, Cloud email/API token, Data Center personal access token |
 | `bitbucket` | Bitbucket repositories, pull requests and Cloud pipelines | Cloud OAuth, Cloud email/API token, Data Center personal access token |
 
-Both plugins require Switchboard with isolated connection profiles. Switchboard handles the OAuth and API key exchange. Each folder is independently installable and contains its own code, icons, type declarations and setup guide. Switchboard supplies the HTTP proxy, credential encryption, token refresh, audit logging and API discovery.
+Both plugins use Switchboard's built-in `oauth2` and `api-key` dependencies. Each folder is independently installable and contains its own code, icons, type declarations and setup guide. Switchboard supplies the HTTP proxy, credential encryption, token refresh, audit logging and API discovery.
 
 ## Install
 
@@ -15,9 +15,13 @@ Enter `tader/switchboard-plugin-atlassian` in **Plugins → Install from GitHub*
 
 For local development, copy the complete `plugins/atlassian` and `plugins/bitbucket` directories into `<Switchboard data>/plugins/`, then reload or restart Switchboard. Use real directories; Switchboard copies each plugin into an isolated runtime directory. No repository-root files are required at runtime.
 
-## Existing connections
+## Existing Jira and Confluence connections
 
-Back up the instance with its encryption key. Review the installation permissions, then follow Switchboard’s offline host credential migration guide. Use the original service and method IDs with the same site, context path and cloud account. Enter the complete existing API base URL as the reviewed target. Keep the original encrypted credentials and named credential links. Profiles scope the new method IDs to the approved source and destination rules. A new sign-in may be necessary if the account cannot be migrated safely.
+Install the external `atlassian` plugin before upgrading Switchboard to a version that removes its built-in copy. Installed plugins take precedence over built-ins with the same ID. The move keeps the `atlassian` plugin ID, `jira` and `confluence` service IDs, `oauth`, `api-token` and `pat` method IDs, account IDs, credential/config formats and OAuth settings keys. Existing connections and saved calls continue to use those identities. Do not delete connections or reset settings as part of migration.
+
+Jira and Confluence remain together because splitting them would change the ownership of existing administrator OAuth settings. Their executable logic is unchanged; only type import paths were made local to the installed folder.
+
+[migration/switchboard.patch](migration/switchboard.patch) contains the corresponding built-in removal, README change and service-list test update. After installing this external plugin, apply it from the Switchboard checkout with `git apply ../switchboard-plugin-atlassian/migration/switchboard.patch`.
 
 ## Connect
 
@@ -30,13 +34,13 @@ npm run check
 npm test
 SWITCHBOARD_ROOT=../switchboard npm run integration
 SWITCHBOARD_ROOT=../switchboard node scripts/output-preview-integration.js
-SWITCHBOARD_ROOT=../switchboard npm run integration:jira-search-output
-SWITCHBOARD_CORE=../switchboard node scripts/upgrade.mjs
 ```
 
 Tests use copied plugins, fixture HTTP responses and snapshots of the actual Switchboard authentication helpers. The optional integration check requires Switchboard's installed dependencies and uses its actual plugin manager and GitHub installer with a temporary database and local archive. It verifies installation, migration, restart and individual-folder installs without accessing a running instance or contacting Atlassian.
 
-The upgrade script reads the previous releases from local Git history, signs in with synthetic credentials and checks retained encrypted values, shared credential links, authorization, refresh and new sign-ins. Output tests require the native preview store built in the core checkout.
+The activity preview fixture uses Switchboard v0.17.0 with installed dependencies, a temporary database and isolated preview storage. It exercises both Bitbucket Cloud auth methods and the Data Center, Jira and Confluence exclusions with synthetic responses.
+
+CI runs syntax/manifest checks and fixture tests on Node 24. Live authentication and provider writes have not been exercised. OpenAI Codex wrote the new code, tests and documentation at Thomas de Ruiter's request; Jira and Confluence were extracted from Switchboard.
 
 ## Releases
 
