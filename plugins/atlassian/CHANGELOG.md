@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/tader/switchboard-plugin-atlassian/compare/atlassian-v2.0.0...atlassian-v3.0.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* restore the classic plugin implementation for the pre-isolation runtime ([#13](https://github.com/tader/switchboard-plugin-atlassian/issues/13))
+
+### Features
+
+* restore the classic plugin implementation for the pre-isolation runtime ([#13](https://github.com/tader/switchboard-plugin-atlassian/issues/13)) ([4648850](https://github.com/tader/switchboard-plugin-atlassian/commit/46488501a8e87f1ba263505488337d680229d16c))
+
 ## [2.0.0](https://github.com/tader/switchboard-plugin-atlassian/compare/atlassian-v1.2.0...atlassian-v2.0.0) (2026-12-26)
 
 
